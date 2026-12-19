@@ -1,189 +1,67 @@
-# irregex/bench
+# Bench
 
-Benchmark, verification, and competitive-proof harness for the search engine —
-no engine code lives here (that is all under `src/`).
+Benchmark harnesses, hardware-bound audits, and Dominance-and-Fit certificates for `irregex`. No engine code lives here — everything under `bench/` links [`src/`](../src/README.md) from the outside.
 
-The certificate split three ways when the four packages did, on one rule every
-package's own charter states: *a package certifies what it builds.* A claim
-measurable by linking the engine belongs to `irregex`; a claim that needs a
-running product binary belongs to whichever package builds that binary — the
-CLI races and the shipped binary's own layers to the exact-search face,
-retrieval and multi-pattern attribution to the kinship face. Each package now
-mints its own bundle, over its own corpus, with its own ledger, and none of the
-three borrows a number from either of the others.
+Each package in the ecosystem certifies what it builds. Because `irregex` is a library with no CLI binary, its benchmarks measure what can be proven by linking the engine directly: distance from microarchitectural port limits, memory bandwidth, the information-theoretic candidate-byte floor, and per-mechanism production proofs. End-to-end CLI races and product-face layers live in the exact-search and kinship sibling repositories.
 
-- **[`apparatus/`](apparatus/README.md)** holds the instruments — the shared
-  Zig modules (`probes`, `pmu`, `stats`) plus the vendored shell/Python layer
-  (`roots.sh`, `statcore.py`, `field.sh`, `hyperfine.py`, `provenance.py`,
-  `shared_drift.py`) that is byte-identical across all four packages.
+| Folder | Contents |
+| --- | --- |
+| [`apparatus/`](apparatus/README.md) | Shared Zig instruments (`probes`, `pmu`, `stats`), PMU privilege helpers, and the vendored shell/Python floor shared across all sibling repos |
+| [`bounds/`](bounds/README.md) | Physical and information-theoretic limits: [`port/`](bounds/port/README.md) (`llvm-mca` + on-machine cycles), [`roofline/`](bounds/roofline/README.md) (memory ceiling), and [`lowerbound/`](bounds/lowerbound/README.md) (candidate-byte floor) |
+| [`rungs/`](rungs/README.md) | Per-mechanism production proofs: [`crest/`](rungs/crest/README.md), [`sieve/`](rungs/sieve/README.md), [`shuffle/`](rungs/shuffle/README.md), [`parabix/`](rungs/parabix/README.md), [`sliver/`](rungs/sliver/README.md), [`automata/`](rungs/automata/README.md), [`patternid/`](rungs/patternid/README.md), [`lowering/`](rungs/lowering/README.md), [`sweep/`](rungs/sweep/README.md), [`price/`](rungs/price/README.md), [`census/`](rungs/census/bench.zig), and [`partition/`](rungs/partition/README.md) |
+| `certificate/` | This package's Dominance-and-Fit bundle: `mint/` runner, `report/` splicers, `guard/` checks, `ledger/` history, and frozen published receipts in `artifact/` |
 
-- **[`bounds/`](bounds/README.md)** holds Layers B–D — this package's distance
-  from a stated physical or information-theoretic limit: [`port/`](bounds/port/README.md)
-  the `llvm-mca` static bound plus the on-machine measurement, [`roofline/`](bounds/roofline/README.md)
-  the memory roof, and [`lowerbound/`](bounds/lowerbound/README.md) the
-  candidate-byte floor. Layer F, the codex self-index against the order-0
-  entropy bound, lives in the kinship package's `bench/bounds/codex/`.
+## Running lanes
 
-- **[`rungs/`](rungs/README.md)** holds the per-mechanism production proofs:
-  [`crest/`](rungs/crest/README.md) (Layer E), plus [`sieve/`](rungs/sieve/README.md)
-  (also the source of Layer L's index-quality head-to-head), [`shuffle/`](rungs/shuffle/README.md),
-  [`parabix/`](rungs/parabix/README.md), and [`sliver/`](rungs/sliver/README.md)
-  (also the source of Layer J's scale measurement). The multi-pattern arm
-  that used to race here moved to the kinship package's
-  `bench/rungs/multipattern/`, next to the Layer K it feeds.
+Every lane has its own `zig build` step, and `zig build lab` installs all 16 measurement binaries (5 certificate layers and 11 production rungs) into `zig-out/bin`:
 
-- **`certificate/`** is this package's own Dominance-and-Fit bundle — `mint/`
-  the mint script, `report/` the layer splicers, `guard/` the reproducibility
-  and roster checks, `ledger/` the mint history, and `artifact/` the frozen
-  published receipts. It mints Layers B, B′, C, D, E, J, and L: everything
-  this package can certify by linking the engine, and nothing that needs a
-  running product binary.
-
-Two more evidence genres live entirely with the packages that build the
-binaries they measure:
-
-- **The exact-search face's `bench/dominance/`** is measured product
-  performance in the world — `races/` the competitor field and the
-  multi-tool head-to-heads, `session/` the warm resident-daemon tier,
-  `evaluate/` the operational envelope (lifecycle cost, footprint, scaling,
-  concurrency).
-
-- **Each face's own `bench/certificate/`** is that package's bundle,
-  structured the same way as this one's. The exact-search face mints Layers A
-  (empirical dominance over ripgrep), H (the portability matrix), and I
-  (scanner mode, the index taken away). The kinship face mints Layers F (the
-  codex self-index), G (the retrieval contract), and K (multi-pattern
-  attribution, against Hyperscan/Vectorscan).
-
-- **The exact-search face's `bench/conformance/`** is fail-closed CLI
-  correctness — no timing claim lives there — and the kinship face carries the
-  retrieval contract's own correctness gate.
-
-Every lane installs on its own named step, and `zig build lab` installs all
-fourteen at once. A bare `zig build` builds only the library and its C ABI:
-
-```bash
-cd <irregex-repo-root>
-zig build lab                                    # all 14 → zig-out/bin
+```sh
+zig build lab                                    # install all 16 → zig-out/bin
 zig build -Doptimize=ReleaseFast crest           # one production rung
 zig build -Doptimize=ReleaseFast roofline        # one certificate layer
 zig build -Doptimize=ReleaseFast portbound       # Layer B′ with real cycles
 ```
 
-Each run step sets cwd to the package root, so path arguments are
-package-relative. Certificate layers honor whatever `-Doptimize` you ask for,
-since a cycles/byte number is a claim about *this* build; production rungs
-default to `-Dlab-optimize=ReleaseFast` because a rung that races the shipped
-ladder has to be compiled the way the shipped ladder is, or the ratio is
-about the build mode rather than the machine.
+Each step runs with cwd at the repository root, so path arguments are repo-relative.
 
-The one certificate layer that is **not** a claim about this build is the
-memory roof: `bounds/roofline/` measures the machine's bandwidth, and a Debug
-build of its vector reduction measures its own codegen instead — flat across
-all three cache tiers, roughly an order of magnitude low, and
-indistinguishable from a real hierarchy once it is JSON. It therefore refuses
-to run unoptimized rather than publish, so the `-Doptimize` above is not
-advice.
-
-The corpus-slate lane (`zig build bench`) moved to the exact-search face along
-with the bench binary that drives it. The candidate count it reports is a
-**sound superset** of `rg`'s true match-file count; the gap is the trigram
-filter's false-positive rate, verified away by the caller's real regex.
-
-## The Competitor Field Is Documented Where It Runs
-
-The rival roster, each rival's honest fastest invocation, the tool-identity
-pinning a mint records, and the fairness contract every race honors are not
-restated here. They govern lanes that drive a product binary this package does
-not build, so they live with those lanes, in the exact-search face's
-`bench/dominance/README.md`. What matters on this side is only the boundary:
-those races time a shipped CLI end to end, and everything under this directory
-times the engine by linking it.
-
-The one piece of that contract this package does own is the vendored floor at
-[`apparatus/field.sh`](apparatus/README.md) — the corpus-scoping and
-hyperfine-timing rules every package's races share, byte-identical in all four
-checkouts. A face's own field script sources it rather than re-deriving it.
+- **Build modes matter**: Certificate layers honor `-Doptimize` because cycles/byte and bandwidth numbers are claims about *this* build; always pass `-Doptimize=ReleaseFast` (`bounds/roofline/` refuses to run unoptimized rather than publish meaningless numbers). Production rungs default to `-Dlab-optimize=ReleaseFast` so every accelerator races the shipped ladder under the same optimization posture.
+- **Competitor boundary**: End-to-end CLI races, rival rosters, and product-level fairness rules live in the exact-search face's `bench/dominance/README.md`. The shared timing and corpus-scoping floor lives in [`apparatus/field.sh`](apparatus/README.md).
 
 ## Dominance-and-Fit Certificate (Layers A–L)
 
-The race scripts above report *means and ratios*. The **certificate** turns
-that into a checkable claim — every number carries a 95% bootstrap
-confidence interval and, against its named rival, a Mann-Whitney
-significance test, so a "win" is **statistically real**, not box noise. It
-is not a proof of universal or hardware optimality, and no layer claims one.
+Raw timings report means and ratios; the certificate turns them into checkable claims with 95% bootstrap confidence intervals and Mann–Whitney tests against named rivals. Twelve layers span the three sibling packages, each minted over its own corpus with its own ledger:
 
-Twelve named layers span the three packages, each publishing over its own
-corpus with its own ledger:
+| Layer | What it proves | Owner |
+| --- | --- | --- |
+| **A** | Empirical dominance over ripgrep on registered workloads | Exact-search face |
+| **B / B′** | Static (`llvm-mca`) and on-machine measured microarchitectural port bounds | `irregex` |
+| **C** | Memory bandwidth ceiling and the fraction reached by scanning | `irregex` |
+| **D** | Information-theoretic candidate-byte floor for trigram filtering | `irregex` |
+| **E** | Crest sieve: fail-closed pruning on literal-free class repetitions | `irregex` |
+| **F** | Codex FM-index: compression below order-0 entropy with byte-exact decode | Kinship face |
+| **G** | Retrieval contract: boundary, recall@1, and anti-redundant packing | Kinship face |
+| **H** | Portability matrix graded by executed targets | Exact-search face |
+| **I** | Scanner mode (no index) on ripgrep's home turf | Exact-search face |
+| **J** | Sub-trigram and positional index tiers at scale, including declined tiers | `irregex` |
+| **K** | Multi-pattern simultaneous matching against Hyperscan/Vectorscan | Kinship face |
+| **L** | Index selectivity head-to-head against `csearch` | `irregex` |
 
-- **A** — empirical dominance over ripgrep on the registered workloads,
-  fail-closed (the exact-search face).
-- **B / B′** — port-optimality: the static µarch bound, then the same bound
-  measured on this machine (`irregex`, this package).
-- **C** — roofline: the memory ceiling and the fraction of it reached
-  (`irregex`).
-- **D** — the algorithmic lower bound: the information-theoretic
-  candidate-byte floor (`irregex`).
-- **E** — the crest sieve: fail-closed pruning of the literal-free
-  class-repetition blind spot every trigram index concedes (`irregex`).
-- **F** — the codex self-index: compressed below the order-0 entropy coder
-  yet searchable and byte-exact decodable (the kinship face).
-- **G** — the retrieval contract: boundary, recall@1, and anti-redundant
-  pack, graded rather than raced (the kinship face).
-- **H** — the portability matrix, graded by what was actually executed
-  (the exact-search face).
-- **I** — scanner mode: the shipped CLI with the index taken away, on
-  ripgrep's own home turf (the exact-search face).
-- **J** — positional and substring index tiers at scale, including the tier
-  measured and declined (`irregex`).
-- **K** — multi-pattern simultaneous matching, against Hyperscan/Vectorscan
-  (the kinship face).
-- **L** — index quality head-to-head against csearch (`irregex`).
+This package mints Layers **B, B′, C, D, E, J, and L** via `bench/certificate/mint/mint.sh` and publishes frozen receipts to `bench/certificate/artifact/` (history in `bench/certificate/ledger/LEDGER.md`):
 
-This package's own bundle — Layers B, B′, C, D, E, J, and L — is minted by
-`bench/certificate/mint/mint.sh` and published to `bench/certificate/artifact/`.
-Its most recent mint (`bench/certificate/ledger/LEDGER.md`) recorded all
-seven of its layers present, none absent. The other five layers are not
-missing from this repository — they are published by the exact-search and
-kinship faces, over their own corpora, with their own ledgers, and this README
-does not restate their numbers.
-
-Always build **`-Doptimize=ReleaseFast`** — a Debug build is not vectorized
-and its cycles/byte and bandwidth numbers are meaningless (a Debug scan
-measures loop overhead, not the memory hierarchy). The report splicers resolve
-the artifact home at the repo root by default, so they run from anywhere.
-
-Mint or refresh this package's bundle with one command:
-
-```bash
-# Full mint of Layers B/B′/C/D/E/J/L, wall-clock only for B′ (no sudo):
+```sh
+# Full mint of Layers B/B′/C/D/E/J/L (wall-clock only for B′, no sudo):
 bash bench/certificate/mint/mint.sh
 
-# Same, plus Layer B′'s measured cycles/byte (needs a passwordless sudo rule
-# or an interactive prompt — see bench/apparatus/privilege/README.md):
+# Include Layer B′ measured cycles/byte (see apparatus/privilege/README.md):
 CERT_SUDO=1 bash bench/certificate/mint/mint.sh
 
-# Mint and publish the frozen receipts:
+# Mint and publish frozen receipts:
 CERT_PUBLISH_DIR=bench/certificate/artifact CERT_SUDO=1 \
   bash bench/certificate/mint/mint.sh
 ```
 
-Run a full mint in a clean, stable checkout or isolated worktree. A live
-coworking tree is not a benchmark corpus: files can change between tools,
-invalidating equivalence, timing, and corpus hashes. `CERT_ALLOW_DIRTY=1`
-permits local exploratory evidence only; it does not make a dirty result a
-publishable, commit-reproducible certificate. `CERT_CORPUS_ID` names which
-declared corpus in `bench/certificate/corpus.toml` the mint measures
-(default `ecosystem-v1`, the four sibling packages side by side — Layer J
-and L need a corpus where every probe class discriminates, which this
-package's own tree alone does not); `GIST_CORPUS_ROOT` points the mint at a
-tree already on disk instead of fetching one.
+### Mint rules
 
-`CERT_SUDO=auto` (default) uses passwordless `sudo -n` when configured, else
-degrades loudly; `CERT_SUDO=1` prompts once; `CERT_SUDO=0` never escalates.
-Each layer degrades gracefully rather than failing the whole mint — but
-**loudly in the artifact**: Layer B without `llvm-mca` prints a documented
-skip; Layer B′ without `sudo` records wall-clock ns and fail-closed labels
-cycles as cross-checked-only. None invents a number for hardware it can't
-measure (no fabricated Apple-Silicon `llvm-mca` model, no wall-clock dressed
-up as cycles via an assumed frequency — see [`bounds/port/README.md`](bounds/port/README.md)).
+- **Clean tree**: Run publishable mints from a clean checkout or isolated worktree. `CERT_ALLOW_DIRTY=1` allows local exploratory runs only.
+- **Corpus selection**: `CERT_CORPUS_ID` picks a declared corpus from `bench/certificate/corpus.toml` (default `ecosystem-v1`, needed so every Layer J/L probe class discriminates); `GIST_CORPUS_ROOT` points at an existing tree on disk.
+- **Loud degradation, never fabrication**: `CERT_SUDO=auto` (default) uses passwordless `sudo -n` if configured, `CERT_SUDO=1` prompts once, and `CERT_SUDO=0` skips escalation. Missing `llvm-mca` or `sudo` records a documented skip or cross-check label in the artifact — never a fabricated Apple Silicon model or a wall-clock-derived cycle estimate (see [`bounds/port/README.md`](bounds/port/README.md)).

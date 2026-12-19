@@ -57,32 +57,25 @@ doc_radar:
 
 # Release notes
 
-We write a fragment in the same PR as every user-visible, API, behavior,
-performance or security change. Skip only comment-only, format-only or
-internal refactors with no observable change; when unsure, write the fragment.
+Towncrier news fragments for [`CHANGELOG.md`](../CHANGELOG.md). Add a fragment in the same PR as any user-visible, API, behavior, performance, or security change; skip only comment-only, formatting, or internal refactors with no observable effect.
 
-```bash
+```sh
 towncrier create '+<slug>.<type>.md'
 # write the fragment body, then on release:
 towncrier build --version x.y.z
 ```
 
-Fragments are plain Markdown for the person reading the release. Towncrier
-folds their bodies into [the changelog](../CHANGELOG.md) verbatim, then removes
-the fragments; we don't hand-edit those notes into the changelog mid-PR.
+Fragments are plain Markdown written for someone reading the release notes. On release, Towncrier folds them verbatim into [`CHANGELOG.md`](../CHANGELOG.md) (with `wrap = false` so formatting and code blocks stay intact) and deletes the fragments. Do not hand-edit release notes into the changelog mid-PR.
 
 ## Fragment types
 
-Names use `+<slug>.<type>.md`, with a type of `note`, `added`, `changed`,
-`deprecated`, `removed`, `fixed` or `security`. A `note` frames the release
-before its categories; use it at most once per release.
+Name files `+<slug>.<type>.md` using one of the types configured in [`towncrier.toml`](../towncrier.toml):
+
+- `note` — optional release-level framing placed above the categories (at most one per release)
+- `added`, `changed`, `deprecated`, `removed`, `fixed`, `security` — standard changelog categories
+
+Because [`towncrier.toml`](../towncrier.toml) sets `ignore = [ ".gitkeep", "README.md" ]`, any typo in a fragment filename fails the release build instead of being silently dropped.
 
 ## Source checks
 
-Keep source assertions in this README's `doc_radar` frontmatter, never in a
-fragment. They check the live source behind the notes; don't point them at
-fragments that disappear when folded.
-
-[Towncrier's config](../towncrier.toml) ignores this guide and keeps fragment
-layout intact. The assertions stay checked after a release; machine metadata
-stays out of the public notes.
+Keep `doc_radar` source assertions in this README's frontmatter, never inside a fragment. Fragments vanish when folded into the changelog; assertions kept here stay checked across releases and never leak machine metadata into public release notes.
